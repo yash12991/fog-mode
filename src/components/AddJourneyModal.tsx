@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { X, TrainFront } from 'lucide-react';
+import { X } from 'lucide-react';
 import { PRESET_ROUTES } from '@/lib/data';
 import type { TrainLeg } from '@/lib/types';
 
@@ -63,24 +63,19 @@ export function AddJourneyModal({ open, onClose, onSubmit }: AddJourneyModalProp
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm">
-      <div className="glass-panel-strong w-full max-w-lg rounded-2xl p-6 shadow-2xl">
-        <div className="mb-4 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-500/20 text-sky-300">
-              <TrainFront className="h-5 w-5" />
-            </span>
-            <div>
-              <h2 className="text-base font-semibold text-white">Track Two-Leg Journey</h2>
-              <p className="text-xs text-slate-400">
-                Persists to DynamoDB (or local SAM parity store) & evaluates fog risk
-              </p>
-            </div>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/35 p-4">
+      <div className="w-full max-w-md rounded-xl border border-[#e2e2dc] bg-white p-6 shadow-xl">
+        <div className="mb-5 flex items-start justify-between">
+          <div>
+            <h2 className="text-base font-semibold text-zinc-900">Track journey</h2>
+            <p className="mt-0.5 text-xs text-zinc-500">
+              Monitor a two-leg winter connection for fog delay risk.
+            </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-800 hover:text-white"
+            className="rounded-md p-1 text-zinc-400 transition hover:bg-zinc-100 hover:text-zinc-800"
             aria-label="Close modal"
           >
             <X className="h-4 w-4" />
@@ -90,8 +85,8 @@ export function AddJourneyModal({ open, onClose, onSubmit }: AddJourneyModalProp
         <form onSubmit={handleSave} className="space-y-4">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label htmlFor="fog-passenger" className="mb-1 block text-xs font-medium text-slate-300">
-                Passenger / Group
+              <label htmlFor="fog-passenger" className="mb-1 block text-xs font-medium text-zinc-700">
+                Passenger
               </label>
               <input
                 id="fog-passenger"
@@ -99,34 +94,34 @@ export function AddJourneyModal({ open, onClose, onSubmit }: AddJourneyModalProp
                 required
                 value={passengerName}
                 onChange={(e) => setPassengerName(e.target.value)}
-                className="w-full rounded-xl border border-slate-700 bg-slate-900/90 px-3 py-2 text-sm text-white outline-none focus:border-sky-400"
+                className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-zinc-900"
                 placeholder="e.g., Aarav Sharma"
               />
             </div>
             <div>
-              <label htmlFor="fog-pnr" className="mb-1 block text-xs font-medium text-slate-300">
-                PNR Reference
+              <label htmlFor="fog-pnr" className="mb-1 block text-xs font-medium text-zinc-700">
+                PNR reference
               </label>
               <input
                 id="fog-pnr"
                 type="text"
                 value={pnrHint}
                 onChange={(e) => setPnrHint(e.target.value)}
-                className="font-mono-tech w-full rounded-xl border border-slate-700 bg-slate-900/90 px-3 py-2 text-sm text-white outline-none focus:border-sky-400"
+                className="font-mono-tech w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-zinc-900"
                 placeholder="241-8891204"
               />
             </div>
           </div>
 
           <div>
-            <label htmlFor="fog-route" className="mb-1 block text-xs font-medium text-slate-300">
-              Winter Connecting Route
+            <label htmlFor="fog-route" className="mb-1 block text-xs font-medium text-zinc-700">
+              Connecting route
             </label>
             <select
               id="fog-route"
               value={presetIdx}
               onChange={(e) => handlePresetChange(Number(e.target.value))}
-              className="w-full rounded-xl border border-slate-700 bg-slate-900/90 px-3 py-2 text-sm text-white outline-none focus:border-sky-400"
+              className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-zinc-900"
             >
               {PRESET_ROUTES.map((route, idx) => (
                 <option key={route.label} value={idx}>
@@ -134,16 +129,16 @@ export function AddJourneyModal({ open, onClose, onSubmit }: AddJourneyModalProp
                 </option>
               ))}
             </select>
-            <p className="mt-1.5 text-[11px] text-slate-400">
-              Leg 1: <span className="text-slate-200">{selected.leg1.trainNo} {selected.leg1.trainName}</span> ({selected.leg1.scheduledDep} → {selected.leg1.scheduledArr}) ·
-              Leg 2: <span className="text-slate-200">{selected.leg2.trainNo} {selected.leg2.trainName}</span> ({selected.leg2.scheduledDep})
+            <p className="mt-1.5 text-[11px] text-zinc-500">
+              {selected.leg1.trainNo} ({selected.leg1.scheduledDep}–{selected.leg1.scheduledArr}) →{' '}
+              {selected.leg2.trainNo} (dep {selected.leg2.scheduledDep})
             </p>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label htmlFor="fog-buffer" className="mb-1 block text-xs font-medium text-slate-300">
-                Scheduled Transfer Buffer (min)
+              <label htmlFor="fog-buffer" className="mb-1 block text-xs font-medium text-zinc-700">
+                Transfer buffer (min)
               </label>
               <input
                 id="fog-buffer"
@@ -152,12 +147,12 @@ export function AddJourneyModal({ open, onClose, onSubmit }: AddJourneyModalProp
                 max={480}
                 value={bufferMin}
                 onChange={(e) => setBufferMin(Number(e.target.value))}
-                className="font-mono-tech w-full rounded-xl border border-slate-700 bg-slate-900/90 px-3 py-2 text-sm text-white outline-none focus:border-sky-400"
+                className="font-mono-tech w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-zinc-900"
               />
             </div>
             <div>
-              <label htmlFor="fog-platform" className="mb-1 block text-xs font-medium text-slate-300">
-                Platform Change Time (min)
+              <label htmlFor="fog-platform" className="mb-1 block text-xs font-medium text-zinc-700">
+                Platform walk (min)
               </label>
               <input
                 id="fog-platform"
@@ -166,7 +161,7 @@ export function AddJourneyModal({ open, onClose, onSubmit }: AddJourneyModalProp
                 max={60}
                 value={platformChangeMin}
                 onChange={(e) => setPlatformChangeMin(Number(e.target.value))}
-                className="font-mono-tech w-full rounded-xl border border-slate-700 bg-slate-900/90 px-3 py-2 text-sm text-white outline-none focus:border-sky-400"
+                className="font-mono-tech w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-zinc-900"
               />
             </div>
           </div>
@@ -175,16 +170,16 @@ export function AddJourneyModal({ open, onClose, onSubmit }: AddJourneyModalProp
             <button
               type="button"
               onClick={onClose}
-              className="rounded-xl border border-slate-700 px-4 py-2 text-sm text-slate-300 transition hover:bg-slate-800"
+              className="rounded-lg border border-zinc-300 px-3.5 py-2 text-sm font-medium text-zinc-700 transition hover:bg-zinc-50"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="rounded-xl bg-sky-500 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-sky-400 disabled:opacity-50"
+              className="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-zinc-800 disabled:opacity-50"
             >
-              {saving ? 'Tracking…' : 'Start Tracking'}
+              {saving ? 'Adding…' : 'Track journey'}
             </button>
           </div>
         </form>

@@ -1,22 +1,19 @@
 @import "tailwindcss";
 
 :root {
-  --bg: #050a12;
-  --surface: rgba(13, 21, 36, 0.78);
-  --surface-strong: rgba(17, 27, 46, 0.92);
-  --border: rgba(148, 163, 184, 0.14);
+  --bg: #f6f6f3;
+  --surface: #ffffff;
+  --subtle: #efefeb;
+  --border: #e2e2dc;
+  --ink: #141416;
+  --muted: #626269;
 }
 
 html,
 body {
   background-color: var(--bg);
-  color: #e8eef8;
-  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  background-image:
-    radial-gradient(circle at 12% 10%, rgba(56, 189, 248, 0.12), transparent 36%),
-    radial-gradient(circle at 86% 6%, rgba(251, 146, 60, 0.08), transparent 34%),
-    radial-gradient(circle at 50% 95%, rgba(14, 165, 233, 0.08), transparent 40%);
-  background-attachment: fixed;
+  color: var(--ink);
+  font-family: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
   min-height: 100vh;
 }
 
@@ -24,54 +21,33 @@ body {
   font-family: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-.glass-panel {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-}
-
-.glass-panel-strong {
-  background: var(--surface-strong);
-  border: 1px solid rgba(148, 163, 184, 0.2);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-}
-
 input[type='range'].fog-slider {
   -webkit-appearance: none;
   appearance: none;
-  height: 8px;
+  height: 4px;
   border-radius: 9999px;
-  background: linear-gradient(90deg, #ef4444 0%, #f97316 22%, #eab308 45%, #38bdf8 72%, #10b981 100%);
+  background: linear-gradient(90deg, #b91c1c 0%, #c2410c 25%, #a16207 50%, #0369a1 75%, #15803d 100%);
   outline: none;
 }
 
 input[type='range'].fog-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 20px;
-  height: 20px;
+  width: 16px;
+  height: 16px;
   border-radius: 9999px;
-  background: #f8fafc;
-  border: 3px solid #0f172a;
-  box-shadow: 0 0 14px rgba(56, 189, 248, 0.65);
+  background: #141416;
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
   cursor: pointer;
 }
 
-@keyframes fogPulse {
-  0%, 100% {
-    opacity: 0.45;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.95;
-    transform: scale(1.22);
-  }
-}
-
-.animate-fog-pulse {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: fogPulse 2.4s ease-in-out infinite;
+input[type='range'].fog-slider::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #141416;
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
+  cursor: pointer;
 }

@@ -11,11 +11,11 @@ interface CorridorMapProps {
 }
 
 const SEVERITY_COLORS: Record<FogSeverity, string> = {
-  clear: '#10b981',
-  light: '#38bdf8',
-  moderate: '#eab308',
-  dense: '#f97316',
-  extreme: '#f43f5e',
+  clear: '#15803d',
+  light: '#0369a1',
+  moderate: '#a16207',
+  dense: '#c2410c',
+  extreme: '#b91c1c',
 };
 
 export function CorridorMap({
@@ -32,49 +32,20 @@ export function CorridorMap({
   );
 
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-slate-800/80 bg-[#070e1a]/90 p-3">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_35%_42%,rgba(56,189,248,0.08),transparent_55%)]" />
+    <div className="rounded-lg border border-[#e2e2dc] bg-[#fafaf8] p-3">
       <svg
         viewBox="0 0 660 325"
-        className="relative z-10 h-auto w-full select-none"
+        className="h-auto w-full select-none"
         role="img"
         aria-label="Northern India winter fog rail corridor map"
       >
-        {/* Subtle coordinate grid */}
         <defs>
-          <pattern id="grid" width="44" height="44" patternUnits="userSpaceOnUse">
-            <path
-              d="M 44 0 L 0 0 0 44"
-              fill="none"
-              stroke="rgba(148,163,184,0.06)"
-              strokeWidth="1"
-            />
+          <pattern id="map-dots" width="24" height="24" patternUnits="userSpaceOnUse">
+            <circle cx="1" cy="1" r="0.8" fill="#d4d4cc" />
           </pattern>
         </defs>
-        <rect width="660" height="325" fill="url(#grid)" />
+        <rect width="660" height="325" fill="url(#map-dots)" />
 
-        {/* Subtle fog veil clouds on dense/extreme corridors */}
-        {CORRIDOR_PATHS.map((cp) => {
-          const corridor = corridorById.get(cp.corridorId);
-          if (!corridor || (corridor.fogSeverity !== 'dense' && corridor.fogSeverity !== 'extreme')) {
-            return null;
-          }
-          const midCode = cp.stops[Math.floor(cp.stops.length / 2)];
-          const mid = stationByCode.get(midCode);
-          if (!mid) return null;
-          return (
-            <ellipse
-              key={`fog-${cp.corridorId}`}
-              cx={mid.x}
-              cy={mid.y}
-              rx={corridor.fogSeverity === 'extreme' ? 88 : 68}
-              ry={corridor.fogSeverity === 'extreme' ? 38 : 28}
-              fill={corridor.fogSeverity === 'extreme' ? 'rgba(244,63,94,0.14)' : 'rgba(249,115,22,0.12)'}
-            />
-          );
-        })}
-
-        {/* Corridor Lines */}
         {CORRIDOR_PATHS.map((cp) => {
           const corridor = corridorById.get(cp.corridorId);
           if (!corridor) return null;
@@ -93,60 +64,39 @@ export function CorridorMap({
               className="cursor-pointer"
               onClick={() => onSelectCorridor(cp.corridorId)}
             >
-              {/* Wide hit target */}
               <path d={d} fill="none" stroke="transparent" strokeWidth={18} />
-              {/* Outer glow */}
               <path
                 d={d}
                 fill="none"
                 stroke={color}
-                strokeWidth={isSelected ? 10 : 6}
-                strokeOpacity={isSelected ? 0.28 : 0.14}
+                strokeWidth={isSelected ? 4 : 2.25}
+                strokeOpacity={isSelected ? 1 : 0.65}
                 strokeLinecap="round"
                 strokeLinejoin="round"
-              />
-              {/* Core track line */}
-              <path
-                d={d}
-                fill="none"
-                stroke={color}
-                strokeWidth={isSelected ? 4 : 2.5}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeDasharray={corridor.fogSeverity === 'extreme' ? '8 5' : undefined}
+                strokeDasharray={corridor.fogSeverity === 'extreme' ? '7 4' : undefined}
               />
             </g>
           );
         })}
 
-        {/* Station Nodes */}
         {STATION_NODES.map((station) => {
           const isAlert = alertedJunctions.has(station.code);
           return (
             <g key={station.code}>
-              {isAlert && (
-                <circle
-                  cx={station.x}
-                  cy={station.y}
-                  r={11}
-                  fill="rgba(244,63,94,0.28)"
-                  className="animate-fog-pulse"
-                />
-              )}
               <circle
                 cx={station.x}
                 cy={station.y}
-                r={station.major ? 5.5 : 4}
-                fill={isAlert ? '#f43f5e' : '#0f172a'}
-                stroke={isAlert ? '#fda4af' : '#94a3b8'}
+                r={station.major ? 5 : 3.5}
+                fill={isAlert ? '#b91c1c' : '#ffffff'}
+                stroke={isAlert ? '#b91c1c' : '#141416'}
                 strokeWidth={2}
               />
               <text
                 x={station.x}
                 y={station.y - 10}
                 textAnchor="middle"
-                style={{ paintOrder: 'stroke', stroke: '#070e1a', strokeWidth: 3.5 }}
-                className="font-mono-tech fill-slate-100 text-[10px] font-semibold"
+                style={{ paintOrder: 'stroke', stroke: '#fafaf8', strokeWidth: 4 }}
+                className="font-mono-tech fill-[#141416] text-[10px] font-semibold"
               >
                 {station.code}
               </text>
@@ -155,8 +105,8 @@ export function CorridorMap({
                   x={station.x}
                   y={station.y + 18}
                   textAnchor="middle"
-                  style={{ paintOrder: 'stroke', stroke: '#070e1a', strokeWidth: 3.5 }}
-                  className="fill-slate-300 text-[9px] font-medium"
+                  style={{ paintOrder: 'stroke', stroke: '#fafaf8', strokeWidth: 4 }}
+                  className="fill-[#626269] text-[9px] font-medium"
                 >
                   {station.name}
                 </text>
@@ -166,24 +116,19 @@ export function CorridorMap({
         })}
       </svg>
 
-      {/* Legend */}
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/80 pt-2 text-[11px] text-slate-400">
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-[#e2e2dc] pt-2 text-[11px] text-zinc-600">
         <div className="flex flex-wrap items-center gap-3">
-          {(['clear', 'light', 'moderate', 'dense', 'extreme'] as FogSeverity[]).map(
-            (sev) => (
-              <span key={sev} className="flex items-center gap-1.5 capitalize">
-                <span
-                  className="h-2 w-2 rounded-full"
-                  style={{ backgroundColor: SEVERITY_COLORS[sev] }}
-                />
-                {sev}
-              </span>
-            ),
-          )}
+          {(['clear', 'light', 'moderate', 'dense', 'extreme'] as FogSeverity[]).map((sev) => (
+            <span key={sev} className="flex items-center gap-1.5 capitalize">
+              <span
+                className="h-2 w-2 rounded-full"
+                style={{ backgroundColor: SEVERITY_COLORS[sev] }}
+              />
+              {sev}
+            </span>
+          ))}
         </div>
-        <span className="text-[10px] text-slate-500">
-          Click any corridor to simulate fog
-        </span>
+        <span className="text-[11px] text-zinc-400">Select a line to inspect fog</span>
       </div>
     </div>
   );

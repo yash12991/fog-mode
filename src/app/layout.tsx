@@ -15,9 +15,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'Fog Mode — Winter Train Connection Guardian | AWS Winter Hacks',
+  title: 'Fog Mode — Winter Train Connection Monitor',
   description:
-    'Two-leg Indian railway winter-fog tracker predicting missed connections, ranking fallback trains, and dispatching proactive AWS SNS alerts.',
+    'Two-leg Indian railway winter-fog connection monitor predicting missed connections, ranking backup trains, and dispatching AWS SNS alerts.',
 };
 
 export default function RootLayout({
@@ -26,8 +26,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${jetbrainsMono.variable} dark`}>
-      <body className="antialiased selection:bg-sky-500/30 selection:text-sky-100">
+    <html lang="en" className={`${inter.variable} ${jetbrainsMono.variable}`}>
+      <body className="antialiased selection:bg-zinc-900 selection:text-white">
         {children}
       </body>
     </html>

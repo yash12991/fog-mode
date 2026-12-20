@@ -1,22 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import {
-  Activity,
-  AlertTriangle,
-  ArrowRight,
-  Bell,
-  CloudFog,
-  Database,
-  Play,
-  Plus,
-  RotateCcw,
-  ShieldCheck,
-  Sparkles,
-  Trash2,
-  Wind,
-  Zap,
-} from 'lucide-react';
+import { ArrowRight, Plus, RefreshCw, RotateCcw, Trash2 } from 'lucide-react';
 import type { AppStateResponse, ConnectionStatus, TrainLeg } from '@/lib/types';
 import { AddJourneyModal } from './AddJourneyModal';
 import { CorridorMap } from './CorridorMap';
@@ -26,16 +11,22 @@ interface FogDashboardProps {
   initialState: AppStateResponse;
 }
 
-const STATUS_BADGE: Record<ConnectionStatus, string> = {
-  safe: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
-  at_risk: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
-  missed: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
+const STATUS_DOT: Record<ConnectionStatus, string> = {
+  safe: 'bg-emerald-600',
+  at_risk: 'bg-amber-600',
+  missed: 'bg-red-700',
+};
+
+const STATUS_LABEL: Record<ConnectionStatus, string> = {
+  safe: 'Safe',
+  at_risk: 'At risk',
+  missed: 'Missed',
 };
 
 const STATUS_TEXT: Record<ConnectionStatus, string> = {
-  safe: 'SAFE',
-  at_risk: 'AT RISK',
-  missed: 'MISSED',
+  safe: 'text-emerald-700',
+  at_risk: 'text-amber-700',
+  missed: 'text-red-700',
 };
 
 export function FogDashboard({ initialState }: FogDashboardProps) {
@@ -63,25 +54,19 @@ export function FogDashboard({ initialState }: FogDashboardProps) {
     }
   }, [selectedCorridor]);
 
-  const applyVisibility = useCallback(
-    async (corridorId: string, visibilityMeters: number) => {
-      setBusyAction('fog');
-      try {
-        const res = await fetch(`/api/corridors/${encodeURIComponent(corridorId)}/fog`, {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ visibilityMeters }),
-        });
-        if (res.ok) {
-          const next = (await res.json()) as AppStateResponse;
-          setState(next);
-        }
-      } finally {
-        setBusyAction(null);
-      }
-    },
-    [],
-  );
+  const applyVisibility = useCallback(async (corridorId: string, visibilityMeters: number) => {
+    setBusyAction('fog');
+    try {
+      const res = await fetch(`/api/corridors/${encodeURIComponent(corridorId)}/fog`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ visibilityMeters }),
+      });
+      if (res.ok) setState((await res.json()) as AppStateResponse);
+    } finally {
+      setBusyAction(null);
+    }
+  }, []);
 
   const handleManualEvaluate = async () => {
     setBusyAction('eval');
@@ -156,498 +141,405 @@ export function FogDashboard({ initialState }: FogDashboardProps) {
   const missedCount = state.journeys.filter((j) => j.risk.status === 'missed').length;
   const atRiskCount = state.journeys.filter((j) => j.risk.status === 'at_risk').length;
   const safeCount = state.journeys.filter((j) => j.risk.status === 'safe').length;
-  const worstVisibility = Math.min(...state.corridors.map((c) => c.visibilityMeters));
 
   return (
-    <div className="mx-auto max-w-[1400px] px-4 py-5 sm:px-6 lg:px-8">
-      {/* Header */}
-      <header className="glass-panel mb-5 flex flex-col gap-4 rounded-2xl px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-3.5">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-sky-400/25 to-indigo-500/25 ring-1 ring-sky-400/40">
-            <CloudFog className="h-6 w-6 text-sky-300" />
+    <div className="min-h-screen bg-[#f6f6f3] text-[#141416]">
+      {/* Clean single-row top bar */}
+      <header className="border-b border-[#e2e2dc] bg-white">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
+          <div className="flex items-center gap-3">
+            <span className="text-base font-bold tracking-tight text-zinc-950">
+              Fog Mode
+            </span>
+            <span className="hidden h-4 w-px bg-zinc-200 sm:inline-block" />
+            <span className="hidden text-xs text-zinc-500 sm:inline-block">
+              {missedCount} missed · {atRiskCount} at risk · {safeCount} safe
+            </span>
+            <span className="rounded border border-zinc-200 bg-zinc-50 px-2 py-0.5 font-mono-tech text-[10px] font-medium text-zinc-600">
+              {state.mode === 'aws-live' ? `AWS LIVE · ${state.region}` : 'LOCAL SAM · ap-south-1'}
+            </span>
           </div>
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-xl font-bold tracking-tight text-white">Fog Mode</h1>
-              <span
-                className={`rounded-full border px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${
-                  state.mode === 'aws-live'
-                    ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
-                    : 'border-sky-500/40 bg-sky-500/15 text-sky-300'
-                }`}
-              >
-                {state.mode === 'aws-live'
-                  ? `● AWS LIVE · ${state.region}`
-                  : '● LOCAL SAM PARITY · ap-south-1'}
-              </span>
-            </div>
-            <p className="text-xs text-slate-400">
-              Indian winter-fog two-leg connection predictor · EventBridge → Lambda → DynamoDB → SNS
-            </p>
-          </div>
-        </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={handleManualEvaluate}
-            disabled={busyAction !== null}
-            className="flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900/80 px-3.5 py-2 text-xs font-medium text-slate-200 transition hover:border-sky-500/50 hover:text-white disabled:opacity-50"
-          >
-            <Play className="h-3.5 w-3.5 text-sky-400" />
-            {busyAction === 'eval' ? 'Running…' : 'Run EventBridge Check'}
-          </button>
-          <button
-            type="button"
-            onClick={() => setModalOpen(true)}
-            className="flex items-center gap-1.5 rounded-xl bg-sky-500 px-3.5 py-2 text-xs font-semibold text-slate-950 transition hover:bg-sky-400"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            Track Journey
-          </button>
-          <button
-            type="button"
-            onClick={handleReset}
-            disabled={busyAction !== null}
-            title="Reset demo state"
-            className="rounded-xl border border-slate-700/80 bg-slate-900/60 p-2 text-slate-400 transition hover:bg-slate-800 hover:text-white"
-          >
-            <RotateCcw className="h-4 w-4" />
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleManualEvaluate}
+              disabled={busyAction !== null}
+              className="flex items-center gap-1.5 rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-xs font-medium text-zinc-800 transition hover:bg-zinc-50 disabled:opacity-50"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${busyAction === 'eval' ? 'animate-spin' : ''}`} />
+              Run check
+            </button>
+            <button
+              type="button"
+              onClick={() => setModalOpen(true)}
+              className="flex items-center gap-1.5 rounded-lg bg-zinc-900 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-zinc-800"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Track journey
+            </button>
+            <button
+              type="button"
+              onClick={handleReset}
+              disabled={busyAction !== null}
+              title="Reset sample journeys"
+              className="rounded-lg border border-zinc-200 bg-white p-1.5 text-zinc-500 transition hover:bg-zinc-50 hover:text-zinc-900"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+            </button>
+          </div>
         </div>
       </header>
 
-      {/* KPI Strip */}
-      <section className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <div className="glass-panel rounded-2xl p-4">
-          <div className="flex items-center justify-between text-xs text-slate-400">
-            <span>Tracked Connections</span>
-            <Activity className="h-4 w-4 text-sky-400" />
-          </div>
-          <p className="font-mono-tech mt-2 text-2xl font-bold text-white">
-            {state.journeys.length}
-          </p>
-          <p className="mt-0.5 text-[11px] text-slate-500">Two-leg journeys monitored</p>
-        </div>
-
-        <div className="glass-panel rounded-2xl p-4">
-          <div className="flex items-center justify-between text-xs text-slate-400">
-            <span>Likely Missed</span>
-            <AlertTriangle className="h-4 w-4 text-rose-400" />
-          </div>
-          <p className="font-mono-tech mt-2 text-2xl font-bold text-rose-400">
-            {missedCount}
-          </p>
-          <p className="mt-0.5 text-[11px] text-slate-500">
-            {atRiskCount} additional at risk
-          </p>
-        </div>
-
-        <div className="glass-panel rounded-2xl p-4">
-          <div className="flex items-center justify-between text-xs text-slate-400">
-            <span>Safe Buffer</span>
-            <ShieldCheck className="h-4 w-4 text-emerald-400" />
-          </div>
-          <p className="font-mono-tech mt-2 text-2xl font-bold text-emerald-400">
-            {safeCount}
-          </p>
-          <p className="mt-0.5 text-[11px] text-slate-500">Healthy transfer margin</p>
-        </div>
-
-        <div className="glass-panel rounded-2xl p-4">
-          <div className="flex items-center justify-between text-xs text-slate-400">
-            <span>Worst Corridor Visibility</span>
-            <Wind className="h-4 w-4 text-amber-400" />
-          </div>
-          <p className="font-mono-tech mt-2 text-2xl font-bold text-amber-300">
-            {worstVisibility}m
-          </p>
-          <p className="mt-0.5 text-[11px] text-slate-500">
-            {worstVisibility <= 120 ? 'Extreme fog advisory' : worstVisibility <= 250 ? 'Dense winter fog' : 'Moderate conditions'}
-          </p>
-        </div>
-      </section>
-
-      {/* Main Split Workspace */}
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
-        {/* Left: Corridor Map + Live Fog Simulator */}
-        <section className="space-y-5 xl:col-span-5">
-          <div className="glass-panel rounded-2xl p-4">
-            <div className="mb-3 flex items-center justify-between">
-              <div>
-                <h2 className="text-sm font-semibold text-white">North India Fog Corridors</h2>
-                <p className="text-[11px] text-slate-400">Live visibility heatmap across trunk junctions</p>
+      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          {/* Left rail: Tracked Journeys + Fog Control */}
+          <aside className="space-y-5 lg:col-span-4">
+            <section className="overflow-hidden rounded-xl border border-[#e2e2dc] bg-white">
+              <div className="flex items-center justify-between border-b border-[#e2e2dc] px-4 py-3">
+                <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
+                  Tracked connections ({state.journeys.length})
+                </h2>
               </div>
-              <span className="font-mono-tech text-[10px] text-slate-500">IST LIVE</span>
-            </div>
-            <CorridorMap
-              corridors={state.corridors}
-              journeys={state.journeys}
-              selectedCorridorId={selectedCorridorId}
-              onSelectCorridor={(id) => {
-                setSelectedCorridorId(id);
-                const matchingJourney = state.journeys.find((j) => j.corridorId === id);
-                if (matchingJourney) setSelectedJourneyId(matchingJourney.journeyId);
-              }}
-            />
-          </div>
-
-          {/* Fog Simulator */}
-          {selectedCorridor && (
-            <div className="glass-panel rounded-2xl p-4">
-              <div className="mb-3 flex items-center justify-between gap-2">
-                <div>
-                  <h2 className="text-sm font-semibold text-white">
-                    Live Fog Spike Simulator
-                  </h2>
-                  <p className="text-xs text-sky-300">{selectedCorridor.name}</p>
-                </div>
-                <span className="font-mono-tech rounded-lg bg-slate-900 px-2.5 py-1 text-sm font-bold text-white ring-1 ring-slate-700">
-                  {sliderVisibility}m
-                </span>
-              </div>
-
-              <input
-                type="range"
-                min={40}
-                max={1400}
-                step={10}
-                value={sliderVisibility}
-                onChange={(e) => setSliderVisibility(Number(e.target.value))}
-                onMouseUp={() => applyVisibility(selectedCorridor.corridorId, sliderVisibility)}
-                onTouchEnd={() => applyVisibility(selectedCorridor.corridorId, sliderVisibility)}
-                className="fog-slider w-full cursor-pointer"
-              />
-
-              <div className="mt-1.5 flex justify-between text-[10px] text-slate-500">
-                <span>40m (Zero Vis)</span>
-                <span>250m (Dense)</span>
-                <span>600m (Light)</span>
-                <span>1400m (Clear)</span>
-              </div>
-
-              <div className="mt-3 flex flex-wrap gap-2">
-                {[
-                  { label: 'Extreme (70m)', v: 70 },
-                  { label: 'Dense (170m)', v: 170 },
-                  { label: 'Moderate (380m)', v: 380 },
-                  { label: 'Clear (1200m)', v: 1200 },
-                ].map((preset) => (
-                  <button
-                    key={preset.label}
-                    type="button"
-                    disabled={busyAction === 'fog'}
-                    onClick={() => {
-                      setSliderVisibility(preset.v);
-                      applyVisibility(selectedCorridor.corridorId, preset.v);
-                    }}
-                    className="rounded-lg border border-slate-700/80 bg-slate-900/70 px-2.5 py-1 text-[11px] font-medium text-slate-200 transition hover:border-sky-400/50 hover:bg-slate-800 disabled:opacity-50"
-                  >
-                    {preset.label}
-                  </button>
-                ))}
-              </div>
-              <p className="mt-2.5 text-[11px] text-slate-400">
-                Adjusting visibility immediately invokes <code className="font-mono-tech text-sky-300">Lambda</code>, recalculates every affected journey, and publishes threshold-crossing alerts to <code className="font-mono-tech text-amber-300">SNS</code>.
-              </p>
-            </div>
-          )}
-        </section>
-
-        {/* Right: Active Journeys + Selected Deep Dive */}
-        <section className="space-y-5 xl:col-span-7">
-          {/* Journey Selector Pills / Cards */}
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-            {state.journeys.map((j) => {
-              const isSelected = selectedJourney?.journeyId === j.journeyId;
-              return (
-                <button
-                  key={j.journeyId}
-                  type="button"
-                  onClick={() => {
-                    setSelectedJourneyId(j.journeyId);
-                    setSelectedCorridorId(j.corridorId);
-                  }}
-                  className={`rounded-2xl border p-3.5 text-left transition ${
-                    isSelected
-                      ? 'border-sky-400/60 bg-sky-500/10 shadow-[0_0_24px_rgba(14,165,233,0.12)]'
-                      : 'border-slate-800/80 bg-slate-900/55 hover:border-slate-700 hover:bg-slate-900/80'
-                  }`}
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-white">
-                        {j.passengerName}
-                      </p>
-                      <p className="font-mono-tech mt-0.5 text-[11px] text-slate-400">
-                        {j.leg1.fromCode} → {j.junctionCode} → {j.leg2.toCode}
-                      </p>
-                    </div>
-                    <span
-                      className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-bold tracking-wider ${STATUS_BADGE[j.risk.status]}`}
+              <div className="divide-y divide-[#eeeee9]">
+                {state.journeys.map((j) => {
+                  const isSelected = selectedJourney?.journeyId === j.journeyId;
+                  return (
+                    <button
+                      key={j.journeyId}
+                      type="button"
+                      onClick={() => {
+                        setSelectedJourneyId(j.journeyId);
+                        setSelectedCorridorId(j.corridorId);
+                      }}
+                      className={`flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition ${
+                        isSelected ? 'bg-[#f4f4f0]' : 'bg-white hover:bg-[#fafaf8]'
+                      }`}
                     >
-                      {STATUS_TEXT[j.risk.status]}
-                    </span>
-                  </div>
-                  <div className="mt-2.5 flex items-center justify-between text-[11px] text-slate-400">
-                    <span>
-                      Expected delay:{' '}
-                      <strong className="font-mono-tech text-slate-200">
-                        +{j.risk.expectedDelayMin}m
-                      </strong>
-                    </span>
-                    <span className="font-mono-tech font-semibold text-slate-200">
-                      {j.risk.missProbabilityPct}% risk
-                    </span>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Selected Journey Deep Dive */}
-          {selectedJourney && (
-            <div className="glass-panel rounded-2xl p-5">
-              <div className="mb-4 flex flex-wrap items-start justify-between gap-3 border-b border-slate-800/80 pb-4">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h2 className="text-lg font-bold text-white">
-                      {selectedJourney.passengerName}
-                    </h2>
-                    <span className="font-mono-tech rounded-md bg-slate-800 px-2 py-0.5 text-[11px] text-slate-300">
-                      PNR {selectedJourney.pnrHint}
-                    </span>
-                  </div>
-                  <p className="mt-0.5 text-xs text-slate-400">
-                    Transfer at <strong className="text-slate-200">{selectedJourney.junctionName} ({selectedJourney.junctionCode})</strong> · Scheduled buffer{' '}
-                    <span className="font-mono-tech text-slate-200">{selectedJourney.bufferMin}m</span> · Platform transfer{' '}
-                    <span className="font-mono-tech text-slate-200">{selectedJourney.platformChangeMin}m</span>
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => handleDeleteJourney(selectedJourney.journeyId)}
-                  className="flex items-center gap-1 rounded-lg border border-slate-700/80 px-2.5 py-1.5 text-[11px] text-slate-400 transition hover:border-rose-500/40 hover:bg-rose-500/10 hover:text-rose-300"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                  Remove
-                </button>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className={`h-2 w-2 shrink-0 rounded-full ${STATUS_DOT[j.risk.status]}`} />
+                          <span className="truncate text-sm font-medium text-zinc-900">
+                            {j.passengerName}
+                          </span>
+                        </div>
+                        <p className="font-mono-tech mt-0.5 pl-4 text-[11px] text-zinc-500">
+                          {j.leg1.fromCode} → {j.junctionCode} → {j.leg2.toCode}
+                        </p>
+                      </div>
+                      <div className="shrink-0 text-right">
+                        <p className={`font-mono-tech text-xs font-semibold ${STATUS_TEXT[j.risk.status]}`}>
+                          {j.risk.missProbabilityPct}%
+                        </p>
+                        <p className="font-mono-tech text-[11px] text-zinc-500">
+                          +{j.risk.expectedDelayMin}m
+                        </p>
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
+            </section>
 
-              <div className="grid grid-cols-1 gap-5 md:grid-cols-12">
-                {/* Timeline */}
-                <div className="space-y-4 md:col-span-7">
-                  <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-3.5">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-semibold uppercase tracking-widest text-sky-400">
-                        Leg 1 · Inbound Train
-                      </span>
-                      <span className="font-mono-tech text-[11px] text-slate-400">
-                        {selectedJourney.leg1.trainNo} · {selectedJourney.leg1.platform}
-                      </span>
-                    </div>
-                    <p className="mt-1 text-sm font-semibold text-white">
-                      {selectedJourney.leg1.trainName}
-                    </p>
-                    <div className="mt-2 flex items-center gap-2 text-xs text-slate-300">
-                      <span className="font-mono-tech">{selectedJourney.leg1.fromCode} {selectedJourney.leg1.scheduledDep}</span>
-                      <ArrowRight className="h-3.5 w-3.5 text-slate-500" />
-                      <span className="font-mono-tech">{selectedJourney.leg1.toCode} {selectedJourney.leg1.scheduledArr}</span>
-                      <span className="ml-auto rounded-md bg-rose-500/15 px-2 py-0.5 font-mono-tech text-[11px] font-semibold text-rose-300">
-                        +{selectedJourney.risk.expectedDelayMin}m est
-                      </span>
-                    </div>
-                    <p className="mt-1.5 text-[11px] text-slate-500">
-                      Delay band: {selectedJourney.risk.delayRangeMin[0]}–{selectedJourney.risk.delayRangeMin[1]} min · {selectedJourney.risk.confidenceLabel}
+            {selectedCorridor && (
+              <section className="rounded-xl border border-[#e2e2dc] bg-white p-4">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
+                      Fog simulator
+                    </h2>
+                    <p className="mt-1 text-sm font-medium text-zinc-900">
+                      {selectedCorridor.shortName}
                     </p>
                   </div>
-
-                  <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-3.5">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-semibold uppercase tracking-widest text-indigo-400">
-                        Leg 2 · Connecting Train
-                      </span>
-                      <span className="font-mono-tech text-[11px] text-slate-400">
-                        {selectedJourney.leg2.trainNo} · {selectedJourney.leg2.platform}
-                      </span>
-                    </div>
-                    <p className="mt-1 text-sm font-semibold text-white">
-                      {selectedJourney.leg2.trainName}
-                    </p>
-                    <div className="mt-2 flex items-center gap-2 text-xs text-slate-300">
-                      <span className="font-mono-tech">{selectedJourney.leg2.fromCode} {selectedJourney.leg2.scheduledDep}</span>
-                      <ArrowRight className="h-3.5 w-3.5 text-slate-500" />
-                      <span className="font-mono-tech">{selectedJourney.leg2.toCode} {selectedJourney.leg2.scheduledArr}</span>
-                      <span className="ml-auto text-[11px] text-slate-400">
-                        {selectedJourney.leg2.distanceKm} km
-                      </span>
-                    </div>
-                  </div>
+                  <span className="font-mono-tech text-sm font-semibold text-zinc-900">
+                    {sliderVisibility}m
+                  </span>
                 </div>
 
-                {/* Gauge */}
-                <div className="flex items-center justify-center rounded-xl border border-slate-800 bg-slate-900/50 p-4 md:col-span-5">
+                <input
+                  type="range"
+                  min={40}
+                  max={1400}
+                  step={10}
+                  value={sliderVisibility}
+                  onChange={(e) => setSliderVisibility(Number(e.target.value))}
+                  onMouseUp={() => applyVisibility(selectedCorridor.corridorId, sliderVisibility)}
+                  onTouchEnd={() => applyVisibility(selectedCorridor.corridorId, sliderVisibility)}
+                  className="fog-slider mt-4 w-full cursor-pointer"
+                />
+                <div className="mt-1 flex justify-between text-[10px] text-zinc-400">
+                  <span>40m dense</span>
+                  <span>600m light</span>
+                  <span>1400m clear</span>
+                </div>
+
+                <div className="mt-3 grid grid-cols-2 gap-1.5">
+                  {[
+                    { label: 'Extreme · 70m', v: 70 },
+                    { label: 'Dense · 170m', v: 170 },
+                    { label: 'Moderate · 380m', v: 380 },
+                    { label: 'Clear · 1200m', v: 1200 },
+                  ].map((preset) => (
+                    <button
+                      key={preset.label}
+                      type="button"
+                      disabled={busyAction === 'fog'}
+                      onClick={() => {
+                        setSliderVisibility(preset.v);
+                        applyVisibility(selectedCorridor.corridorId, preset.v);
+                      }}
+                      className="rounded-md border border-zinc-200 bg-zinc-50 px-2 py-1.5 text-[11px] font-medium text-zinc-700 transition hover:border-zinc-400 hover:bg-white disabled:opacity-50"
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
+                </div>
+                <p className="mt-2.5 text-[11px] leading-relaxed text-zinc-500">
+                  Sliding visibility updates the corridor in DynamoDB, recalculates miss risk in Lambda, and emits threshold alerts via SNS.
+                </p>
+              </section>
+            )}
+          </aside>
+
+          {/* Main stage: Selected Journey + Backups + Map */}
+          <section className="space-y-5 lg:col-span-8">
+            {selectedJourney && (
+              <div className="rounded-xl border border-[#e2e2dc] bg-white">
+                {/* Header */}
+                <div className="flex flex-col justify-between gap-4 border-b border-[#e2e2dc] p-5 md:flex-row md:items-center">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h1 className="text-xl font-semibold tracking-tight text-zinc-950">
+                        {selectedJourney.passengerName}
+                      </h1>
+                      <span className={`text-xs font-semibold ${STATUS_TEXT[selectedJourney.risk.status]}`}>
+                        {STATUS_LABEL[selectedJourney.risk.status]}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteJourney(selectedJourney.journeyId)}
+                        className="ml-1 rounded p-1 text-zinc-400 transition hover:bg-zinc-100 hover:text-red-700"
+                        title="Remove journey"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                    <p className="mt-1 text-xs text-zinc-500">
+                      PNR <span className="font-mono-tech text-zinc-700">{selectedJourney.pnrHint}</span> · Transfer at{' '}
+                      <span className="font-medium text-zinc-800">
+                        {selectedJourney.junctionName} ({selectedJourney.junctionCode})
+                      </span>{' '}
+                      · Buffer <span className="font-mono-tech">{selectedJourney.bufferMin}m</span> · Walk{' '}
+                      <span className="font-mono-tech">{selectedJourney.platformChangeMin}m</span>
+                    </p>
+                  </div>
+
                   <RiskGauge
                     probabilityPct={selectedJourney.risk.missProbabilityPct}
                     status={selectedJourney.risk.status}
                     effectiveSlackMin={selectedJourney.risk.effectiveSlackMin}
                   />
                 </div>
-              </div>
 
-              {/* Ranked Fallback Recommendations */}
-              <div className="mt-5 border-t border-slate-800/80 pt-4">
-                <div className="mb-3 flex items-center gap-2">
-                  <Sparkles className="h-4 w-4 text-amber-300" />
-                  <h3 className="text-sm font-semibold text-white">
-                    Recommended Backup Connections from {selectedJourney.junctionCode}
-                  </h3>
-                </div>
-                <div className="grid grid-cols-1 gap-2.5 md:grid-cols-3">
-                  {selectedJourney.fallbacks.map((fb) => (
-                    <div
-                      key={`${fb.trainNo}-${fb.depTime}`}
-                      className={`rounded-xl border p-3 transition ${
-                        fb.recommended
-                          ? 'border-emerald-500/45 bg-emerald-500/10'
-                          : 'border-slate-800 bg-slate-900/55'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-mono-tech text-[11px] font-semibold text-slate-300">
-                          {fb.trainNo}
-                        </span>
-                        {fb.recommended && (
-                          <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-emerald-300">
-                            Best Backup
-                          </span>
-                        )}
-                      </div>
-                      <p className="mt-1 truncate text-xs font-semibold text-white">
-                        {fb.trainName}
-                      </p>
-                      <p className="font-mono-tech mt-1 text-[11px] text-slate-400">
-                        Dep {fb.depTime} → {fb.toCode} {fb.arrTime}
-                      </p>
-                      <div className="mt-2 flex items-center justify-between text-[10px]">
-                        <span className="text-slate-400">
-                          Seats: <strong className="text-slate-200">{fb.seatOutlook}</strong>
-                        </span>
-                        <span
-                          className={`font-mono-tech font-semibold ${
-                            fb.bufferAfterAdjustedArrMin >= 20
-                              ? 'text-emerald-300'
-                              : 'text-amber-300'
-                          }`}
-                        >
-                          {fb.bufferAfterAdjustedArrMin >= 0 ? `+${fb.bufferAfterAdjustedArrMin}` : fb.bufferAfterAdjustedArrMin}m buffer
-                        </span>
-                      </div>
-                      <p className="mt-1 text-[10px] text-slate-500">{fb.comfortTag}</p>
+                {/* Two-leg timeline */}
+                <div className="grid grid-cols-1 divide-y divide-[#e2e2dc] border-b border-[#e2e2dc] sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+                  <div className="p-4">
+                    <div className="flex items-center justify-between text-[11px] text-zinc-500">
+                      <span className="font-semibold uppercase tracking-wider">Leg 1 · Inbound</span>
+                      <span className="font-mono-tech">
+                        {selectedJourney.leg1.trainNo} · {selectedJourney.leg1.platform}
+                      </span>
                     </div>
-                  ))}
+                    <p className="mt-1 text-sm font-semibold text-zinc-900">
+                      {selectedJourney.leg1.trainName}
+                    </p>
+                    <div className="mt-2 flex items-center gap-2 font-mono-tech text-xs text-zinc-700">
+                      <span>{selectedJourney.leg1.fromCode} {selectedJourney.leg1.scheduledDep}</span>
+                      <ArrowRight className="h-3 w-3 text-zinc-400" />
+                      <span>{selectedJourney.leg1.toCode} {selectedJourney.leg1.scheduledArr}</span>
+                      <span className="ml-auto font-semibold text-red-700">
+                        +{selectedJourney.risk.expectedDelayMin}m
+                      </span>
+                    </div>
+                    <p className="mt-1 text-[11px] text-zinc-500">
+                      Est. delay range {selectedJourney.risk.delayRangeMin[0]}–{selectedJourney.risk.delayRangeMin[1]}m
+                    </p>
+                  </div>
+
+                  <div className="p-4">
+                    <div className="flex items-center justify-between text-[11px] text-zinc-500">
+                      <span className="font-semibold uppercase tracking-wider">Leg 2 · Onward</span>
+                      <span className="font-mono-tech">
+                        {selectedJourney.leg2.trainNo} · {selectedJourney.leg2.platform}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-sm font-semibold text-zinc-900">
+                      {selectedJourney.leg2.trainName}
+                    </p>
+                    <div className="mt-2 flex items-center gap-2 font-mono-tech text-xs text-zinc-700">
+                      <span>{selectedJourney.leg2.fromCode} {selectedJourney.leg2.scheduledDep}</span>
+                      <ArrowRight className="h-3 w-3 text-zinc-400" />
+                      <span>{selectedJourney.leg2.toCode} {selectedJourney.leg2.scheduledArr}</span>
+                      <span className="ml-auto text-zinc-500">{selectedJourney.leg2.distanceKm} km</span>
+                    </div>
+                    <p className="mt-1 text-[11px] text-zinc-500">
+                      {selectedJourney.risk.confidenceLabel}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Backup trains table */}
+                <div className="p-4">
+                  <h3 className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-zinc-500">
+                    Backup trains from {selectedJourney.junctionCode}
+                  </h3>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-xs">
+                      <thead>
+                        <tr className="border-b border-[#e2e2dc] text-[11px] font-medium text-zinc-500">
+                          <th className="pb-2 pr-3">Train</th>
+                          <th className="pb-2 pr-3">Schedule</th>
+                          <th className="pb-2 pr-3">Seats</th>
+                          <th className="pb-2 text-right">Buffer</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#eeeee9]">
+                        {selectedJourney.fallbacks.map((fb) => (
+                          <tr key={`${fb.trainNo}-${fb.depTime}`}>
+                            <td className="py-2.5 pr-3">
+                              <div className="flex items-center gap-2">
+                                <span className="font-mono-tech text-[11px] text-zinc-500">{fb.trainNo}</span>
+                                <span className="font-medium text-zinc-900">{fb.trainName}</span>
+                                {fb.recommended && (
+                                  <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700">
+                                    Best
+                                  </span>
+                                )}
+                              </div>
+                              <p className="mt-0.5 text-[11px] text-zinc-500">{fb.comfortTag}</p>
+                            </td>
+                            <td className="font-mono-tech whitespace-nowrap py-2.5 pr-3 text-zinc-700">
+                              {fb.depTime} → {fb.toCode} {fb.arrTime}
+                            </td>
+                            <td className="whitespace-nowrap py-2.5 pr-3 text-zinc-600">
+                              {fb.seatOutlook}
+                            </td>
+                            <td
+                              className={`font-mono-tech whitespace-nowrap py-2.5 text-right font-semibold ${
+                                fb.bufferAfterAdjustedArrMin >= 20 ? 'text-emerald-700' : 'text-amber-700'
+                              }`}
+                            >
+                              {fb.bufferAfterAdjustedArrMin >= 0 ? `+${fb.bufferAfterAdjustedArrMin}` : fb.bufferAfterAdjustedArrMin}m
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
               </div>
-            </div>
-          )}
-        </section>
-      </div>
-
-      {/* Bottom Row: SNS Alerts + AWS Pipeline Telemetry */}
-      <section className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-2">
-        {/* SNS Alert Feed */}
-        <div className="glass-panel rounded-2xl p-4">
-          <div className="mb-3 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Bell className="h-4 w-4 text-amber-400" />
-              <h2 className="text-sm font-semibold text-white">Amazon SNS Alert Dispatch Log</h2>
-            </div>
-            <span className="font-mono-tech text-[10px] text-slate-400">
-              {state.alerts.length} emitted
-            </span>
-          </div>
-          <div className="max-h-64 space-y-2 overflow-y-auto pr-1">
-            {state.alerts.length === 0 ? (
-              <p className="rounded-xl border border-slate-800 bg-slate-900/50 p-4 text-center text-xs text-slate-400">
-                No missed-connection alerts triggered yet. Lower corridor visibility to test SNS dispatch.
-              </p>
-            ) : (
-              state.alerts.map((alert) => (
-                <div
-                  key={alert.alertId}
-                  className={`rounded-xl border p-3 ${
-                    alert.severity === 'critical'
-                      ? 'border-rose-500/30 bg-rose-500/8'
-                      : 'border-amber-500/30 bg-amber-500/8'
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-white">{alert.message}</span>
-                    <span
-                      suppressHydrationWarning
-                      className="font-mono-tech shrink-0 text-[10px] text-slate-400"
-                    >
-                      {new Date(alert.createdAt).toLocaleTimeString('en-IN', {
-                        hour: '2-digit',
-                        minute: '2-digit',
-                        timeZone: 'Asia/Kolkata',
-                      })}
-                    </span>
-                  </div>
-                  <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[10px] text-slate-400">
-                    <span>Passenger: {alert.passengerName}</span>
-                    <span>Trigger: {alert.triggerSource}</span>
-                    <span className="font-mono-tech text-slate-500">SNS: {alert.snsMessageId}</span>
-                  </div>
-                </div>
-              ))
             )}
-          </div>
-        </div>
 
-        {/* AWS Telemetry */}
-        <div className="glass-panel rounded-2xl p-4">
-          <div className="mb-3 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Zap className="h-4 w-4 text-sky-400" />
-              <h2 className="text-sm font-semibold text-white">AWS Serverless Pipeline Telemetry</h2>
-            </div>
-            <div className="flex items-center gap-1.5 text-[10px] text-slate-400">
-              <Database className="h-3 w-3 text-sky-400" />
-              SAM · Lambda · DDB · EventBridge
-            </div>
-          </div>
-          <div className="max-h-64 space-y-2 overflow-y-auto pr-1">
-            {state.telemetry.map((evt) => (
-              <div
-                key={evt.id}
-                className="flex items-center justify-between gap-3 rounded-xl border border-slate-800/80 bg-slate-900/60 px-3 py-2.5"
-              >
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span
-                      className={`rounded px-1.5 py-0.5 font-mono-tech text-[10px] font-semibold ${
-                        evt.status === 'alert'
-                          ? 'bg-amber-500/20 text-amber-300'
-                          : 'bg-sky-500/15 text-sky-300'
-                      }`}
-                    >
-                      {evt.service}
-                    </span>
-                    <span className="truncate text-xs font-medium text-slate-200">
-                      {evt.action}
-                    </span>
-                  </div>
-                  <p className="mt-0.5 truncate text-[11px] text-slate-400">{evt.detail}</p>
-                </div>
-                <span className="font-mono-tech shrink-0 text-[11px] text-emerald-300">
-                  {evt.latencyMs}ms
+            {/* Corridor Map */}
+            <div className="rounded-xl border border-[#e2e2dc] bg-white p-4">
+              <div className="mb-2.5 flex items-center justify-between">
+                <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
+                  Corridor visibility map
+                </h2>
+                <span className="font-mono-tech text-[11px] text-zinc-500">
+                  {selectedCorridor?.name}
                 </span>
               </div>
-            ))}
-          </div>
+              <CorridorMap
+                corridors={state.corridors}
+                journeys={state.journeys}
+                selectedCorridorId={selectedCorridorId}
+                onSelectCorridor={(id) => {
+                  setSelectedCorridorId(id);
+                  const matchingJourney = state.journeys.find((j) => j.corridorId === id);
+                  if (matchingJourney) setSelectedJourneyId(matchingJourney.journeyId);
+                }}
+              />
+            </div>
+          </section>
         </div>
-      </section>
+
+        {/* Bottom flat ledgers: SNS alerts + AWS pipeline log */}
+        <section className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <div className="rounded-xl border border-[#e2e2dc] bg-white">
+            <div className="flex items-center justify-between border-b border-[#e2e2dc] px-4 py-3">
+              <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
+                SNS alert log
+              </h2>
+              <span className="font-mono-tech text-[11px] text-zinc-500">
+                {state.alerts.length} sent
+              </span>
+            </div>
+            <div className="max-h-60 divide-y divide-[#eeeee9] overflow-y-auto">
+              {state.alerts.length === 0 ? (
+                <p className="p-4 text-xs text-zinc-500">
+                  No alerts emitted yet. Drop corridor visibility to trigger SNS dispatch.
+                </p>
+              ) : (
+                state.alerts.map((alert) => (
+                  <div key={alert.alertId} className="px-4 py-2.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="text-xs font-medium text-zinc-900">{alert.message}</p>
+                      <span
+                        suppressHydrationWarning
+                        className="font-mono-tech shrink-0 text-[10px] text-zinc-400"
+                      >
+                        {new Date(alert.createdAt).toLocaleTimeString('en-IN', {
+                          hour: '2-digit',
+                          minute: '2-digit',
+                          timeZone: 'Asia/Kolkata',
+                        })}
+                      </span>
+                    </div>
+                    <p className="mt-0.5 text-[11px] text-zinc-500">
+                      {alert.passengerName} · {alert.triggerSource} ·{' '}
+                      <span className="font-mono-tech text-zinc-400">{alert.snsMessageId}</span>
+                    </p>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-[#e2e2dc] bg-white">
+            <div className="flex items-center justify-between border-b border-[#e2e2dc] px-4 py-3">
+              <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
+                AWS pipeline log
+              </h2>
+              <span className="text-[11px] text-zinc-500">
+                EventBridge · Lambda · DynamoDB · SNS
+              </span>
+            </div>
+            <div className="max-h-60 divide-y divide-[#eeeee9] overflow-y-auto">
+              {state.telemetry.map((evt) => (
+                <div
+                  key={evt.id}
+                  className="flex items-center justify-between gap-3 px-4 py-2.5"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-xs text-zinc-900">
+                      <span className="font-mono-tech mr-2 font-semibold text-zinc-700">
+                        {evt.service}
+                      </span>
+                      <span className="text-zinc-600">{evt.action}</span>
+                    </p>
+                    <p className="mt-0.5 truncate text-[11px] text-zinc-500">{evt.detail}</p>
+                  </div>
+                  <span className="font-mono-tech shrink-0 text-[11px] text-zinc-500">
+                    {evt.latencyMs}ms
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      </main>
 
       <AddJourneyModal
         open={modalOpen}
