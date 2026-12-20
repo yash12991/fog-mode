@@ -56,6 +56,15 @@ npm run dev
 
 Open **http://localhost:3000**. Fog Mode automatically boots in **Local SAM Parity** mode using the exact same risk engine and persistent local store (`data/local-state.json`).
 
+### Optional: Run Real AWS Services Locally via LocalStack
+
+```bash
+docker compose up -d
+./aws/scripts/deploy-localstack.sh
+```
+
+This provisions real local **DynamoDB** tables, an **SNS** topic, and an **EventBridge** `rate(5 minutes)` rule on `http://localhost:4566`.
+
 ---
 
 ## Deploy Real Backend to AWS (`ap-south-1`)
