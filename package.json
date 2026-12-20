@@ -1,0 +1,28 @@
+{
+  "name": "fog-mode",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Fog Mode — Indian winter-fog two-leg train connection tracker, missed-connection predictor & fallback recommender built on AWS (EventBridge, Lambda, DynamoDB, SNS, API Gateway).",
+  "scripts": {
+    "dev": "next dev --turbopack",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types --test src/lib/__tests__/engine.test.ts"
+  },
+  "dependencies": {
+    "lucide-react": "^0.511.0",
+    "next": "^15.3.3",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.1.7",
+    "@types/node": "^22.15.21",
+    "@types/react": "^19.1.4",
+    "@types/react-dom": "^19.1.5",
+    "tailwindcss": "^4.1.7",
+    "typescript": "^5.8.3"
+  }
+}

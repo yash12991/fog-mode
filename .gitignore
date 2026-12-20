@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Next.js
+.next/
+out/
+
+# Local env & secrets (NEVER commit AWS keys)
+.env
+.env*.local
+*.pem
+aws-credentials*
+
+# Local runtime state
+data/local-state.json
+
+# AWS SAM build artifacts
+.aws-sam/
+samconfig.toml
+
+# OS / Misc
+.DS_Store
+*.log
